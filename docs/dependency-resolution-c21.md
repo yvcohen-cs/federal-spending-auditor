@@ -182,3 +182,65 @@ Investigate remaining native counterpart dependencies with exact original
 contexts and preregistered caps. Preserve the distinction between bounded
 pagination evidence and authoritative historical coverage. Do not select a
 correction winner or authorize money comparisons without the missing proofs.
+
+## Offline recovery readiness
+
+Run from the repository root with an explicitly authorized, read-only project
+staging directory. Use the original artifacts received from the workspace owner
+or a retained export in an authorized project location. No location has been
+verified for the original artifacts.
+
+```sh
+python -m src.dependency_resolution --recovery-readiness /path/to/authorized-stage
+```
+
+The stage must contain these inputs.
+
+| Input | Required evidence |
+| --- | --- |
+| `cases.json` | Original ordered array of all 24 case recipes. Every input path in the array is relative to this stage. Preserve native `scope` and all original primary role bindings. |
+| Case 10 and case 4 (zero-based) | Original `collections`, `c21_parent_capture` and `c21_parent_history` roots, including committed source bodies, metadata, pagination and inventories. The preregistration pins each scope and original case, query body and plan hash. |
+| `c20-target11.zip` | SHA-256 `a7264afaf65d39ce038c75303d15780e29420e6cb5c8ae9211270def16ca5b66` |
+| `c20-target23.zip` | SHA-256 `ecc1a28469bf5169b4d9094b1642ed6047205dbcbe59d893729af2b69f5bb928` |
+| `official-documents/` | Original `.body` and `.json` pairs for `fpds-v14-dictionary`, `dod-2016-guidance`, `sam-guide`, and `usa-transactions`. The source assessment pins all four body hashes and attempt metadata. |
+
+The original captures, full cohort bindings, ZIPs and document pairs are
+outstanding. A published C21 package manifest and archive SHA-256 are
+unavailable. The prior session reported a canonical **cohort report** SHA-256
+of `7ec43dce4615c605dc720899e38b2a197109dd2ba0b4a08e7c60b7dc63c0fd3a`.
+
+The command requires all 24 supplied bindings, verifies fixed archive slots,
+runs the existing C20 and C21 primary replay validators, and compares the
+recomputed cohort report with the documented digest. It prints a deterministic
+JSON receipt, or a blocked status with exit code 2. The receipt records
+agreement with the documented report digest. A hash supplies integrity evidence.
+Independent custody and upstream authentication require their own evidence.
+Archive export and verification remain separate operations.
+
+## Approval-gated fresh public-source acquisition
+
+First seek the original artifacts through an authorized workspace export or an
+owner-provided project copy. If recovered, run readiness offline before exporting
+and independently verifying any included-case archive. If recovery remains
+blocked, obtain separate written approval for fresh collection and verify the
+original target bindings before any request.
+
+The only live scopes are USAspending child `0001/6800` with parent
+`EPC17008/6800`, and child `0001/6920` with parent `DTFAWA11A00237/6920`.
+Allocate distinct capture identifiers, empty roots and journals before running
+the existing explicit live collector. Allow at most eight data requests per
+scope and 16 in aggregate. Each scope allows two child detail requests, four
+child pages of ten rows and, after a valid terminal child chain, two parent
+pages of five rows. Apply one MiB per response, ten seconds per request, at
+least one second of pacing, and zero retries or redirects. Stop the affected
+scope on an access failure, identity conflict, invalid chain or exhausted
+budget. This procedure covers USAspending data only.
+
+Preserve the UTC retrieval timestamps, source-native requests and responses,
+status, committed journals and SHA-256 inventories in a separate read-only
+export tied to the new capture identifiers. Store fresh outputs under separate
+paths and label them as fresh observations. The original-readiness command
+compares the full report digest, including capture provenance, and will reject
+a different fresh capture. Findings are limited to source-local identity and
+existence. Historical completeness, correction authority, financial eligibility
+and production screening are outside the acquisition and replay procedure.

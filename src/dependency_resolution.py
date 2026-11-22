@@ -138,6 +138,7 @@ def documentation(path):
 
 # Verified baseline imports and deterministic offline reporting.
 import argparse
+import hashlib
 from contextlib import ExitStack
 from html import escape
 from pathlib import Path
@@ -145,7 +146,7 @@ from .source_bound_reporting import original,paths as old_paths,ROLES,EXTRA as O
 from .correction_reporting import report as original_report
 from .historical_authority_reporting import ORIGINAL_IDS
 from .evidence_dependency_triage import assess_dependencies
-from .evidence_package import verified_directory,_recipe,MAX_FILE,MAX_TOTAL,MAX_FILES
+from .evidence_package import verified_directory,_recipe,_raw_archive,path_parts,MAX_FILE,MAX_TOTAL,MAX_FILES
 from .evidence_io import EvidenceError,EvidenceRoot,canonical,digest,strict_json
 from .pilot_store import PilotStore
 from .review_packet_io import outside
@@ -281,11 +282,148 @@ def verify_report(path,cases,*,baseline_packages,source_documents):
   raise EvidenceError('C21_report_not_recomputed_from_primary')
  return value
 
+RECOVERY_REFERENCES = {
+    'dependency-resolution-protocol-v1.json': '50647f506fd427b7bb8074db8e4229fec3e4c9f5f704850f391bf3a2fca40265',
+    'dependency-resolution-source-semantics-v1.json': 'fce3302beee82c5744c850270afd40670f258abaa78929de4b65d38028a51599',
+}
+RECOVERY_ARCHIVES = ('c20-target11.zip', 'c20-target23.zip')
+ORIGINAL_COHORT_REPORT = '7ec43dce4615c605dc720899e38b2a197109dd2ba0b4a08e7c60b7dc63c0fd3a'
+
+
+def _recovery_cases(root):
+    with EvidenceRoot(root, max_bytes=1048576) as reader:
+        cases = bounded(strict_json(reader.read('cases.json').data))
+    if len(cases) != 24:
+        raise EvidenceError('C21_recovery_requires_24_supplied_cases')
+    roots = set()
+    for case in cases:
+        if set(case) - {*ROLES, *EXTRA, 'scope', 'interval', 'comparison_interval'}:
+            raise EvidenceError('C21_recovery_unknown_case_field')
+        if not case.get('collections') or type(case.get('scope')) is not dict:
+            raise EvidenceError('C21_recovery_original_collection_and_scope_required')
+        for role in (*ROLES, *EXTRA):
+            if role not in case:
+                continue
+            paths = case[role] if role in ('collections', 'sam_captures') else [case[role]]
+            if type(paths) is not list:
+                raise EvidenceError('C21_recovery_role_sequence_required')
+            resolved = []
+            for path in paths:
+                components = path_parts(path)
+                if components[0] in {*RECOVERY_ARCHIVES, 'cases.json', 'official-documents'}:
+                    raise EvidenceError('C21_recovery_reserved_role_path')
+                full = root.joinpath(*components)
+                with EvidenceRoot(full):
+                    pass
+                resolved.append(str(full))
+                if role in EXTRA:
+                    if full in roots:
+                        raise EvidenceError('C21_recovery_capture_role_reused')
+                    roots.add(full)
+            case[role] = resolved if role in ('collections', 'sam_captures') else resolved[0]
+    return cases
+
+
+def _recovery_archive_hashes(archives, expected):
+    actual = [hashlib.sha256(_raw_archive(path)).hexdigest() for path in archives]
+    if actual != expected:
+        raise EvidenceError('C21_recovery_baseline_archive_hash_mismatch')
+    return actual
+
+
+def _recovery_target(case, target):
+    from .award_validation import collection_pagination
+
+    if case['scope'] != target['scope'] or not all(case.get(role) for role in EXTRA):
+        raise EvidenceError('C21_recovery_target_scope_or_roles')
+    expected = plan(case, live=True)
+    if (expected['original_case_sha256'] != target['original_case_sha256']
+            or expected['original_requirement_id'] != target['original_requirement_id']
+            or digest(expected) != target['plan_sha256']):
+        raise EvidenceError('C21_recovery_target_plan_mismatch')
+    query_bodies = {
+        attempt['body_sha256']
+        for path in case['collections']
+        for source in collection_pagination(snapshot(path))
+        if source['source'] == 'usaspending'
+        for attempt in source['evidence']
+    }
+    if target['original_query_body_sha256'] not in query_bodies:
+        raise EvidenceError('C21_recovery_original_query_mismatch')
+
+
+def _recovery_result(value, targets, archive_hashes):
+    expected_ids = sorted(target['original_requirement_id'] for target in targets)
+    if (value['profile'] != 'live'
+            or value['qualification_scope'] != 'original_24_case_cohort'
+            or len(value['supplied_original_case_bindings']) != 24
+            or sorted(r['archive_sha256'] for r in value['baseline_package_verifications']) != sorted(archive_hashes)
+            or value['newly_resolved_real_source_requirements'] != expected_ids):
+        raise EvidenceError('C21_recovery_cohort_or_baseline_mismatch')
+    assessments = [entry['assessment'] for entry in value['cases']]
+    if (len(assessments) != len(targets)
+            or any(not usable(a['source']) or not a['parent'] or a['parent']['failures']
+                   or not a['resolved_original_impacts'] for a in assessments)):
+        raise EvidenceError('C21_recovery_terminal_child_and_valid_parent_required')
+    if (any(value[key] is not False for key in (
+            'financial_comparison_authorized', 'financial_eligibility_changed', 'production_readiness_changed'))
+            or value['historical_parent_applicability_intervals_established'] != 0
+            or value['authoritative_real_source_correction_edges'] != 0):
+        raise EvidenceError('C21_recovery_unsupported_evidence_claim')
+    report_hash = digest(value)
+    if report_hash != ORIGINAL_COHORT_REPORT:
+        raise EvidenceError('C21_recovery_original_report_hash_mismatch')
+    return {'schema_version': 1, 'state': 'MATCHED_DOCUMENTED_ORIGINAL_REPORT',
+            'report_sha256': report_hash, 'baseline_archive_sha256': archive_hashes,
+            'archive_export_performed': False, 'financial_comparison_authorized': False}
+
+
+def recovery_readiness(artifact_root):
+    """Verify an explicitly authorized, read-only C21 cohort staging root."""
+    root = Path(artifact_root).absolute()
+    references = {}
+    with EvidenceRoot(Path(__file__).resolve().parent.parent / 'docs') as reader:
+        for name, expected in RECOVERY_REFERENCES.items():
+            item = reader.read(name)
+            if item.byte_sha256 != expected:
+                raise EvidenceError('C21_recovery_reference_hash_mismatch')
+            references[name] = strict_json(item.data)
+    protocol, semantics = references.values()
+    cases = _recovery_cases(root)
+    archives = [root / name for name in RECOVERY_ARCHIVES]
+    hashes = _recovery_archive_hashes(archives, protocol['baseline']['C20_package_sha256'])
+    documents = root / 'official-documents'
+    expected_documents = {attempt['name']: {k: v for k, v in attempt.items() if k != 'name'}
+                          for attempt in semantics['official_document_attempts']}
+    targets = protocol['targets']
+    target_indices = {target['original_index'] for target in targets}
+    for idx, case in enumerate(cases):
+        if idx not in target_indices and any(role in case for role in EXTRA):
+            raise EvidenceError('C21_recovery_capture_bound_to_unregistered_case')
+    for target in targets:
+        _recovery_target(cases[target['original_index']], target)
+    value = report(cases, baseline_packages=archives, source_documents=documents)
+    if {entry['name']: entry['metadata'] for entry in value['source_document_attempts']} != expected_documents:
+        raise EvidenceError('C21_recovery_original_document_attempt_mismatch')
+    return _recovery_result(value, targets, hashes)
+
+
 def main(argv=None):
  p=argparse.ArgumentParser(description='Offline source-bound dependency resolution; network collection requires separate explicit opt-in API.')
- p.add_argument('--cases',required=True);p.add_argument('--baseline-package',action='append',required=True);p.add_argument('--source-documents',required=True)
+ p.add_argument('--cases');p.add_argument('--baseline-package',action='append');p.add_argument('--source-documents')
  m=p.add_mutually_exclusive_group(required=True);m.add_argument('--output');m.add_argument('--verify-report');m.add_argument('--plan-acquisition',action='store_true')
+ m.add_argument('--recovery-readiness', metavar='AUTHORIZED_ROOT')
  args=p.parse_args(argv)
+ if args.recovery_readiness is not None:
+  if any((args.cases,args.baseline_package,args.source_documents)):
+   p.error('--recovery-readiness takes only an authorized artifact root')
+  try:
+   print(canonical(recovery_readiness(args.recovery_readiness)));return 0
+  except (ValueError,TypeError,OSError,KeyError,IndexError,AttributeError) as error:
+   code=error.code if isinstance(error,EvidenceError) else 'C21_recovery_input_invalid'
+   print(canonical({'state':'BLOCKED','error_code':code}));return 2
+ if not all((args.cases,args.baseline_package,args.source_documents)):
+  p.error('--cases, --baseline-package and --source-documents are required')
  try:
   f=Path(args.cases).absolute()
   with EvidenceRoot(f.parent) as reader:cases=bounded(strict_json(reader.read(f.name).data))
