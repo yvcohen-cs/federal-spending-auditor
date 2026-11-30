@@ -217,6 +217,21 @@ agreement with the documented report digest. A hash supplies integrity evidence.
 Independent custody and upstream authentication require their own evidence.
 Archive export and verification remain separate operations.
 
+### Intake inventory
+
+Before replay, run the offline inventory against an authorized staging directory.
+
+```sh
+python -m src.dependency_resolution --recovery-inventory /path/to/authorized-stage
+```
+
+The JSON lists each fixed input as present, missing or unreadable and includes
+the observed SHA-256 for readable files. It also checks that the ordered recipe
+points to accessible stage-relative roots and declares both preregistered capture
+pairs. An incomplete stage returns exit code 2. `READY_FOR_REPLAY_CHECK` means
+the stage passed intake. Run `--recovery-readiness` to verify the expected
+hashes, custody-dependent bindings and primary replay.
+
 ## Approval-gated fresh public-source acquisition
 
 First seek the original artifacts through an authorized workspace export or an

@@ -378,9 +378,7 @@ def _recovery_result(value, targets, archive_hashes):
             'archive_export_performed': False, 'financial_comparison_authorized': False}
 
 
-def recovery_readiness(artifact_root):
-    """Verify an explicitly authorized, read-only C21 cohort staging root."""
-    root = Path(artifact_root).absolute()
+def _recovery_references():
     references = {}
     with EvidenceRoot(Path(__file__).resolve().parent.parent / 'docs') as reader:
         for name, expected in RECOVERY_REFERENCES.items():
@@ -388,7 +386,13 @@ def recovery_readiness(artifact_root):
             if item.byte_sha256 != expected:
                 raise EvidenceError('C21_recovery_reference_hash_mismatch')
             references[name] = strict_json(item.data)
-    protocol, semantics = references.values()
+    return tuple(references.values())
+
+
+def recovery_readiness(artifact_root):
+    """Verify an explicitly authorized, read-only C21 cohort staging root."""
+    root = Path(artifact_root).absolute()
+    protocol, semantics = _recovery_references()
     cases = _recovery_cases(root)
     archives = [root / name for name in RECOVERY_ARCHIVES]
     hashes = _recovery_archive_hashes(archives, protocol['baseline']['C20_package_sha256'])
@@ -408,16 +412,56 @@ def recovery_readiness(artifact_root):
     return _recovery_result(value, targets, hashes)
 
 
+def recovery_inventory(artifact_root):
+    """Inventory fixed intake files and check the explicitly bound case roots."""
+    root = Path(artifact_root).absolute()
+    entries = {}
+    fixed = [
+        ('cases.json', 1048576),
+        *((name, MAX_FILE) for name in RECOVERY_ARCHIVES),
+        *((f'official-documents/{name}{suffix}', 2 * 1048576)
+          for name in DOCUMENTS for suffix in ('.body', '.json')),
+    ]
+    for name, limit in fixed:
+        try:
+            with EvidenceRoot(root, max_bytes=limit) as reader:
+                artifact = reader.read(name)
+            entries[name] = {'state': 'present', 'sha256': artifact.byte_sha256}
+        except EvidenceError as error:
+            entries[name] = {'state': 'missing' if error.code == 'missing_file' else 'unreadable',
+                             'error_code': error.code}
+    bindings = {'state': 'unchecked'}
+    if entries['cases.json']['state'] == 'present':
+        try:
+            cases = _recovery_cases(root)
+            protocol, _ = _recovery_references()
+            for target in protocol['targets']:
+                case = cases[target['original_index']]
+                if case['scope'] != target['scope'] or not all(case.get(role) for role in EXTRA):
+                    raise EvidenceError('C21_recovery_target_scope_or_roles')
+            bindings = {'state': 'roots_present'}
+        except EvidenceError as error:
+            bindings = {'state': 'blocked', 'error_code': error.code}
+    complete = (bindings['state'] == 'roots_present'
+                and all(entry['state'] == 'present' for entry in entries.values()))
+    return {'schema_version': 1, 'state': 'READY_FOR_REPLAY_CHECK' if complete else 'BLOCKED',
+            'files': entries, 'case_bindings': bindings}
+
+
 def main(argv=None):
  p=argparse.ArgumentParser(description='Offline source-bound dependency resolution; network collection requires separate explicit opt-in API.')
  p.add_argument('--cases');p.add_argument('--baseline-package',action='append');p.add_argument('--source-documents')
  m=p.add_mutually_exclusive_group(required=True);m.add_argument('--output');m.add_argument('--verify-report');m.add_argument('--plan-acquisition',action='store_true')
  m.add_argument('--recovery-readiness', metavar='AUTHORIZED_ROOT')
+ m.add_argument('--recovery-inventory', metavar='AUTHORIZED_ROOT')
  args=p.parse_args(argv)
- if args.recovery_readiness is not None:
+ if args.recovery_readiness is not None or args.recovery_inventory is not None:
   if any((args.cases,args.baseline_package,args.source_documents)):
-   p.error('--recovery-readiness takes only an authorized artifact root')
+   p.error('recovery modes take only an authorized artifact root')
   try:
+   if args.recovery_inventory is not None:
+    result=recovery_inventory(args.recovery_inventory)
+    print(canonical(result));return 0 if result['state']=='READY_FOR_REPLAY_CHECK' else 2
    print(canonical(recovery_readiness(args.recovery_readiness)));return 0
   except (ValueError,TypeError,OSError,KeyError,IndexError,AttributeError) as error:
    code=error.code if isinstance(error,EvidenceError) else 'C21_recovery_input_invalid'
