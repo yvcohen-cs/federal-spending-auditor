@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "profile": "synthetic",
+  "cases": [
+    {
+      "id": "A",
+      "title": "Consistent modification",
+      "agency": "DEMO-01",
+      "award": "DEMO-1001",
+      "source_records": [
+        {"id":"a-base","source":"fixture-award-register","award":"DEMO-1001","agency":"DEMO-01","modification":"0","action_date":"2026-01-05","published_date":"2026-01-06","action_type":"initial_award"},
+        {"id":"a-mod","source":"fixture-award-register","award":"DEMO-1001","agency":"DEMO-01","modification":"P00001","action_date":"2026-02-05","published_date":"2026-02-06","action_type":"administrative"}
+      ]
+    },
+    {
+      "id": "B",
+      "title": "Late and inconsistent publication",
+      "agency": "DEMO-02",
+      "award": "DEMO-1002",
+      "source_records": [
+        {"id":"b-original","source":"fixture-award-register","award":"DEMO-1002","agency":"DEMO-02","modification":"P00002","action_date":"2026-03-02","published_date":"2026-03-16","action_type":"administrative"},
+        {"id":"b-mirror","source":"fixture-public-feed","award":"DEMO-1002","agency":"DEMO-02","modification":"P00002","action_date":"2026-03-03","published_date":"2026-03-17","action_type":null}
+      ]
+    },
+    {
+      "id": "C",
+      "title": "Unmatched source record",
+      "agency": "DEMO-03",
+      "award": "DEMO-1003",
+      "source_records": [
+        {"id":"c-award","source":"fixture-award-register","award":"DEMO-1003","agency":"DEMO-03","modification":"P00001","action_date":"2026-04-02","published_date":"2026-04-03","action_type":"administrative"},
+        {"id":"c-other","source":"fixture-public-feed","award":"DEMO-1093","agency":"DEMO-03","modification":"P00001","action_date":"2026-04-02","published_date":"2026-04-03","action_type":"administrative"}
+      ]
+    }
+  ]
+}
