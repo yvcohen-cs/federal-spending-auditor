@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEMO-1002 Award History | Synthetic Sample</title>
+<style>
+  :root { color: #142337; background: #eef2f5; font: 16px/1.4 system-ui, sans-serif; }
+  body { max-width: 52rem; margin: 2rem auto; padding: 2.75rem; background: white; }
+  h1 { font-size: 2rem; margin: .2rem 0; line-height: 1.05; }
+  h2 { font-size: 1.08rem; margin: 1.35rem 0 .35rem; }
+  p, ul { margin: .4rem 0; }
+  .label { color: #804308; font-weight: 700; }
+  .sub { color: #405970; }
+  header { border-bottom: 2px solid #146064; padding-bottom: .8rem; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: .35rem .5rem; border-bottom: 1px solid #cad4db; text-align: left; }
+  code { overflow-wrap: anywhere; font-size: .85em; }
+  .receipt { border-left: 3px solid #146064; padding-left: .8rem; }
+  @media (max-width: 650px) { body { padding: 1rem; margin: 0; } table { font-size: .85rem; } }
+  @media print { @page { margin: 14mm; } :root { background: white; font-size: 11pt; } body { margin: 0; padding: 0; } }
+</style>
+<main>
+<header>
+  <p class="label">SYNTHETIC SAMPLE · FICTIONAL RECORDS</p>
+  <h1>Award history review</h1>
+  <p class="sub">DEMO-1002 · DEMO-02 · Modification P00002</p>
+</header>
+<section>
+  <h2>Review outcome</h2>
+  <p>The two fixture sources disagree by one day on the action date. The mirror omits action type. Both records show a 14-calendar-day interval between their reported action and publication dates.</p>
+  <p>Follow-up would require the controlling modification and revision history. The fixture supplies no signed contract, invoice, payment record or reporting timestamp for legal deadline analysis.</p>
+</section>
+<section>
+  <h2>Source timeline</h2>
+  <table>
+    <thead><tr><th scope="col">Fixture record</th><th scope="col">Action</th><th scope="col">Published</th><th scope="col">Action type</th></tr></thead>
+    <tbody>
+      <tr><td>b-original</td><td>2026-03-02</td><td>2026-03-16</td><td>Administrative</td></tr>
+      <tr><td>b-mirror</td><td>2026-03-03</td><td>2026-03-17</td><td>Missing</td></tr>
+    </tbody>
+  </table>
+</section>
+<section>
+  <h2>Source locators and row hashes</h2>
+  <p><strong>b-original</strong> · <code>/cases/1/source_records/0</code><br><code>fc075f0bb254f4e3543e0ec0a5e83b2224d93c5479448f2321436dd1d4540272</code></p>
+  <p><strong>b-mirror</strong> · <code>/cases/1/source_records/1</code><br><code>26672eafea1908badab4d71fb6dc8b6af93958c99fc3ce70223aa7fadf551935</code></p>
+</section>
+<section class="receipt">
+  <h2>Verify offline</h2>
+  <p>From the repository root run <code>python -m demo.procurement --verify-report docs/examples/procurement-sample-c28.json</code>. The receipt must show the synthetic profile and the report SHA-256 below.</p>
+  <p><code>df942e9acd21f241af4ac01ece857c5edc3d189310bc101c870da395578ce539</code></p>
+  <p><a href="../examples/procurement-sample-c28.json">Evidence report</a> · <a href="../../demo/procurement-fixtures.json">Source fixture</a></p>
+</section>
+</main>
+</html>
