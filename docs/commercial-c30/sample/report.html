@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Procurement evidence report</title><style>
+:root{color:#142a40;background:#eef3f5;font:16px/1.5 system-ui,sans-serif}
+main{max-width:66rem;margin:2rem auto;padding:clamp(1rem,4vw,3rem);background:white}
+header{border-bottom:3px solid #176567;padding-bottom:1rem}
+h1,h2{line-height:1.2}h1{margin:.25rem 0}h2{color:#16595d}
+.profile{color:#844709;font-weight:700}section{margin:1.7rem 0}
+.table{overflow:auto}table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:.55rem;border-bottom:1px solid #cbd7df;overflow-wrap:anywhere}
+th{background:#e9f3f3}p{overflow-wrap:anywhere}
+@media print{:root{background:white}main{padding:0;margin:0}tr{break-inside:avoid}h2{break-after:avoid}}
+</style><main><header>
+<div class="profile">SYNTHETIC DEMONSTRATION - FICTIONAL DATA</div><h1>Award history report</h1>
+<p>Engagement SYNTHETIC-C30</p></header>
+<section><h2>Executive summary</h2>
+<p>1 award(s) reviewed for 2026-03-01 to 2026-03-31.</p>
+<p>2 supported observation(s) in the supplied in-scope records.</p>
+<p>The report describes the supplied records. Financial comparison, payment, loss, fraud and historical recovery conclusions are unsupported.</p>
+<p>Manual review is required. Check coverage limits before relying on this report.</p>
+</section>
+<section><h2>Coverage matrix</h2>
+<p>Rows outside the date window remain in the verification packet. Empty or incomplete histories leave underlying activity unknown.</p>
+<div class="table"><table><thead><tr>
+<th scope="col">Native award ID</th>
+<th scope="col">Received</th>
+<th scope="col">In scope</th>
+<th scope="col">Excluded</th>
+<th scope="col">Coverage</th>
+</tr></thead><tbody>
+<tr><td>DEMO-1002</td><td>2</td><td>2</td><td>0</td><td>fixture only</td></tr>
+</tbody></table></div>
+</section>
+<section><h2>Award DEMO-1002</h2>
+<p>Awarding agency code: DEMO-02. Native award ID: DEMO-1002.</p>
+<p>Reported action obligations are source-recorded USD commitments. No totals, comparisons or payment inference are produced.</p>
+<p>Timeline of supplied in-scope actions.</p>
+<div class="table"><table><thead><tr>
+<th scope="col">Action date</th>
+<th scope="col">Modification</th>
+<th scope="col">Action type</th>
+<th scope="col">Reported obligation</th>
+<th scope="col">Record ID</th>
+</tr></thead><tbody>
+<tr><td>2026-03-02</td><td>P00002</td><td>administrative</td><td>Unavailable</td><td>b-original</td></tr>
+<tr><td>2026-03-03</td><td>P00002</td><td>Unavailable</td><td>Unavailable</td><td>b-mirror</td></tr>
+</tbody></table></div>
+</section>
+<section><h2>Observations and follow-up</h2>
+<p>1. Missing action_type</p>
+<p>Possible explanations: Omitted field, source coverage or update timing.</p>
+<p>Follow-up: Obtain the controlling signed action and source field definitions.</p>
+<p>Sources: input.json /cases/1/source_records/1</p>
+<p>2. Modification P00002 has conflicting recorded date values.</p>
+<p>Possible explanations: Source revision, different actions sharing a label, or a date or code mapping difference.</p>
+<p>Follow-up: Compare source-native action IDs, original revisions and the signed modification.</p>
+<p>Sources: input.json /cases/1/source_records/0; input.json /cases/1/source_records/1</p>
+</section>
+<section><h2>Evidence appendix</h2>
+<p>Profile: synthetic. Capture identity: pinned-demo-fixture.</p>
+<p>Approved input SHA-256: b757cb92141e98ac51e4a03326efea8adec3d05decf4840d123988175e5b7f58.</p>
+<p>Replay with the generating revision and environment. From its repository root run:</p>
+<p>python -m demo.commercial_report verify --archive verification.zip --approved-sha256 EXPECTED_DIGEST</p>
+<p>Add --approved-profile fresh when your independently authorized input is a fresh packet.</p>
+<p>Supply the independently authorized input digest. A matching hash checks exact bytes. Original publication, authority and redistribution permission require separate review.</p>
+<div class="table"><table><thead><tr>
+<th scope="col">Record</th>
+<th scope="col">Artifact</th>
+<th scope="col">Pointer</th>
+<th scope="col">Canonical row SHA-256</th>
+</tr></thead><tbody>
+<tr><td>b-original</td><td>input.json</td><td>/cases/1/source_records/0</td><td>fc075f0bb254f4e3543e0ec0a5e83b2224d93c5479448f2321436dd1d4540272</td></tr>
+<tr><td>b-mirror</td><td>input.json</td><td>/cases/1/source_records/1</td><td>26672eafea1908badab4d71fb6dc8b6af93958c99fc3ce70223aa7fadf551935</td></tr>
+</tbody></table></div>
+</section>
+</main></html>
