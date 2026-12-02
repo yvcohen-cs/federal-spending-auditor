@@ -38,3 +38,11 @@ SHA-256 detects a change relative to known bytes. It does not establish issuer a
 20. **Is the tool university-endorsed or connected to a regulator?** This is an independent project. Do not imply institutional endorsement, government authority or any reward outcome.
 
 Qualify a conversation by recording the existing task, relevant buyer role, example inputs, price or acquisition path and next step. Ask for one measurable acceptance criterion. A request for broad ongoing surveillance, a fraud allegation or a guaranteed payment outcome is outside the offer.
+
+## Practice the offline compiler
+
+In a checkout that includes the Phase 4C30 engine, use the exact [compile, verify and approve commands](../commercial-c30/README.md#operator-commands). The input is an explicitly authorized packet and its independently recorded digest, exact award identity, date window and engagement reference. The compiler creates PDF, HTML, JSON, a verification ZIP and a completion receipt. Verify regenerates the package offline. Approve records a separate human checklist bound to the exact archive. Neither command transfers files. Customer recipients can read the PDF and HTML without Python. Technical reviewers reproduce the ZIP with the pinned renderer.
+
+**Practice exercise.** Present fictional DEMO-1002 to a capture lead who asks whether P00002 was erroneous. Say: “Two supplied fixture rows give different action dates, March 2 and March 3. One omits the action type. The report preserves both records and their exact locations. The signed modification and revision history would help verify the controlling date.” Show the source appendix. If asked how much was paid, explain what an obligation represents and state that these records do not establish a payment, error amount, intent or recoverable loss.
+
+**Sales rehearsal.** If an audit lead wants a workpaper, agree on one reviewer, source coverage and independent replay criteria. If a capture consultant asks for alerts, offer one historical report first. If an intelligence provider asks to integrate the export, show the JSON and discuss a manually delivered pilot before proposing scheduled ingestion. Fresh-source delivery and commercial labor savings still need independent validation.
