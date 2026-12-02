@@ -8,6 +8,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 import hashlib
 import io
+import json
 from pathlib import Path
 import re
 import stat
@@ -84,7 +85,7 @@ def scope_model(value):
     return value
 
 
-def source_row(row, award, agency, native, snapshot, locator, real, source_sha=None):
+def source_row(row, award, agency, native, snapshot, locator, real, source_sha=None, exact_obligation=None):
     require(type(row) is dict, "invalid_source_row")
     id_key = "id"
     mod_key = "modification_number" if real else "modification"
@@ -93,15 +94,12 @@ def source_row(row, award, agency, native, snapshot, locator, real, source_sha=N
                 "ambiguous_award_identity")
     fields_needed = {id_key, mod_key, "action_date", "action_type"}
     require(fields_needed <= row.keys(), "missing_required_source_fields")
-    amount = row.get("federal_action_obligation") if real else None
+    amount = exact_obligation
     if amount is not None:
-        require(type(amount) in (int, float), "invalid_obligation")
-        try:
-            amount = Decimal(str(amount))
-        except InvalidOperation:
-            raise ValueError("invalid_obligation") from None
-        require(amount.is_finite() and abs(amount) <= 10**12 and amount.as_tuple().exponent >= -2,
-                "invalid_obligation")
+        require(type(amount) in (int, Decimal), "invalid_obligation")
+        amount = Decimal(amount)
+        require(amount.is_finite() and amount.copy_abs() <= 10**12
+                and -2 <= amount.as_tuple().exponent <= 12, "invalid_obligation")
         amount = format(amount, "f")
     published = row.get("published_date") if not real else None
     return {"id": label(row[id_key]), "native": native, "award": award, "agency": agency,
@@ -145,7 +143,17 @@ def decode_page(page, endpoint, expected_request):
             "source_response_digest_mismatch")
     parsed = strict_json(body)
     require(type(parsed) is dict and type(parsed.get("results")) is list, "invalid_source_response")
-    return parsed, observed_on
+    obligations = []
+    if endpoint == HISTORY:
+        # The first parse enforces the repository's strict JSON contract. Read
+        # monetary literals separately to avoid binary-float rounding.
+        try:
+            exact_rows = json.loads(body, parse_float=Decimal)["results"]
+        except InvalidOperation:
+            raise ValueError("invalid_obligation") from None
+        obligations = [row.get("federal_action_obligation") if type(row) is dict else None
+                       for row in exact_rows]
+    return parsed, observed_on, obligations
 
 
 def fresh_packet(value, scope):
@@ -156,7 +164,7 @@ def fresh_packet(value, scope):
     capture = label(value["capture_id"])
     require(re.fullmatch(r"fresh:[A-Za-z0-9][A-Za-z0-9._-]{0,79}", capture),
             "invalid_fresh_capture_identity")
-    seed, seed_date = decode_page(value["seed"], SEED, None)
+    seed, seed_date, _ = decode_page(value["seed"], SEED, None)
     seed_request = value["seed"]["request"]
     require(type(seed_request.get("limit")) is int and 1 <= seed_request["limit"] <= 4
             and type(seed_request.get("page")) is int and seed_request["page"] == 1
@@ -190,7 +198,7 @@ def fresh_packet(value, scope):
         observed = seed_date
         for j, page in enumerate(pages, 1):
             require(not terminal, "page_after_terminal")
-            parsed, observed_on = decode_page(page, HISTORY, {
+            parsed, observed_on, obligations = decode_page(page, HISTORY, {
                 "award_id": native, "limit": 10, "page": j, "sort": "action_date", "order": "asc"})
             require(observed <= observed_on, "invalid_capture_chronology")
             observed = observed_on
@@ -204,7 +212,7 @@ def fresh_packet(value, scope):
                     and (terminal or bool(parsed["results"])), "invalid_history_continuation")
             for k, row in enumerate(parsed["results"]):
                 bound = source_row(row, display, agency, native, f"/histories/{i}/pages/{j - 1}",
-                                   f"/results/{k}", True, page["response_sha256"])
+                                   f"/results/{k}", True, page["response_sha256"], obligations[k])
                 require(bound["id"] not in seen, "ambiguous_transaction_identity")
                 rows.append(bound)
                 seen.add(bound["id"])
