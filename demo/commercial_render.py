@@ -102,23 +102,27 @@ def render_pdf(report):
     from matplotlib.backends.backend_pdf import PdfPages
     from matplotlib.figure import Figure
 
-    entries = []
+    pages = [[]]
     for title, paragraphs, columns, rows in sections(report):
-        entries.append(("heading", title))
-        for p in paragraphs:
-            entries.extend(("body", line) for line in wrap(p, width=96))
+        entries = [("heading", title)]
+        for paragraph in paragraphs:
+            entries.extend(("body", line) for line in wrap(paragraph, width=96))
         if columns:
-            entries.extend(("body", line) for line in wrap(" | ".join(columns), 96))
+            entries.extend(("column", line) for line in wrap(" | ".join(columns), 96))
             for row in rows:
                 entries.extend(("body", line) for line in wrap(" | ".join(map(str, row)), 96))
         entries.append(("body", ""))
-    pages = []
-    while entries:
-        end = min(41, len(entries))
-        if end < len(entries) and entries[end - 1][0] == "heading":
-            end -= 1
-        pages.append(entries[:end])
-        entries = entries[end:]
+        # Start a section on the next page if it fits there in full. For a
+        # long section, continue it without leaving a stranded heading.
+        available = 41 - len(pages[-1])
+        if pages[-1] and (available < 3 or available < len(entries) <= 41):
+            pages.append([])
+        while entries:
+            available = 41 - len(pages[-1])
+            pages[-1].extend(entries[:available])
+            entries = entries[available:]
+            if entries:
+                pages.append([("heading", title + " (continued)")])
     stream = io.BytesIO()
     metadata = {"Title": heading(report), "Creator": "Procurement evidence report",
                 "Producer": "Procurement evidence report", "CreationDate": None, "ModDate": None}
@@ -135,7 +139,7 @@ def render_pdf(report):
             for i, (style, line) in enumerate(lines):
                 draw(.07, .818 - .018 * i, line, 9.7 if style == "heading" else 8.5,
                      "#16595d" if style == "heading" else "#142a40",
-                     "bold" if style == "heading" else "normal")
+                     "bold" if style != "body" else "normal")
             draw(.07, .044, f"Evidence review  |  Page {number} of {len(pages)}", 9, "#40596e")
             pdf.savefig(page)
     return stream.getvalue()
