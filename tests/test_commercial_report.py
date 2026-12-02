@@ -183,3 +183,13 @@ def test_cli_compiles_pilot_and_preserves_completion_marker(tmp_path):
     with pytest.raises(SystemExit):
         main(args)
     assert result == strict_json((output / "completion.json").read_bytes())
+
+
+@pytest.mark.parametrize("literal", ["1000000000000.00001", "0e99999999", "1.00000000000000000001"])
+def test_fresh_obligation_checks_the_exact_source_literal(packet, literal):
+    saved = packet["histories"][0]["pages"][0]
+    raw = base64.b64decode(saved["response_body_base64"]).replace(b"15.25", literal.encode())
+    saved["response_body_base64"] = base64.b64encode(raw).decode()
+    saved["response_sha256"] = sha(raw)
+    with pytest.raises(ValueError, match="invalid_obligation"):
+        build(packet)
