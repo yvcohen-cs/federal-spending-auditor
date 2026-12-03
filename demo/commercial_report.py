@@ -356,16 +356,64 @@ def publish(directory, values):
             require(root.read(name, recheck=True).byte_sha256 == sha(raw), "published_output_changed")
 
 
+ERROR_HINTS = {
+    "unapproved_or_modified_packet": "Compare the exact packet bytes with the independently approved digest.",
+    "unapproved_source_profile": "Check the independently approved synthetic or fresh profile.",
+    "award_not_in_packet": "Use the exact source-native award key from the approved seed.",
+    "ambiguous_award_identity": "Resolve the conflicting award identity before compiling.",
+    "ambiguous_transaction_identity": "Review duplicate native transaction IDs in the source pages.",
+    "source_response_digest_mismatch": "Ask the custodian for the verified original response bytes.",
+    "invalid_obligation": "Check the exact USD action-obligation literal in the original response.",
+    "invalid_history_continuation": "Compare the supplied page and continuation with the capture receipt.",
+    "review_checklist_incomplete": "Inspect the customer copy and explicitly complete every review item.",
+    "unsafe_or_unreadable_root": "Check the local path and permissions. Supply regular files from an authorized directory.",
+}
+
+
+def preflight(report):
+    return {
+        "schema": "commercial-preflight-v1",
+        "profile": report["profile"],
+        "source_packet_sha256": report["source_packet_sha256"],
+        "delivery_status": "manual_review_required",
+        "financial_comparison_authorized": False,
+        "required_manual_review": list(CHECKS),
+        "awards": [
+            {"native": award["native"], "award": award["award"], "agency": award["agency"],
+             "coverage": award["coverage"], "rows_received": award["rows_received"],
+             "rows_in_scope": len(award["timeline"]),
+             "rows_excluded_by_date": award["rows_excluded_by_date"],
+             "observation_count": len(award["observations"]),
+             "source_inventory": [
+                 {"artifact": artifact, "artifact_sha256": source_sha}
+                 for artifact, source_sha in sorted({
+                     (row["citation"]["artifact"], row["citation"]["artifact_sha256"])
+                     for row in award["timeline"]
+                 })
+             ]}
+            for award in report["awards"]
+        ],
+        "inventory_scope": "response bodies cited by in-window rows; the ZIP preserves the complete input",
+    }
+
+
+def review_draft(archive_raw, expected):
+    return {"reviewer": "", "archive_sha256": sha(archive_raw),
+            "source_packet_sha256": expected, "confirmed": []}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    compile_parser = commands.add_parser("compile")
-    compile_parser.add_argument("--packet", type=Path, required=True)
-    compile_parser.add_argument("--award", action="append", required=True)
-    for option in ("start", "end", "engagement"):
-        compile_parser.add_argument(f"--{option}", required=True)
-    compile_parser.add_argument("--type", dest="report_type", choices=("award", "pilot"), required=True)
-    compile_parser.add_argument("--output", type=Path, required=True)
+    for command in ("preflight", "compile"):
+        sub = commands.add_parser(command)
+        sub.add_argument("--packet", type=Path, required=True)
+        sub.add_argument("--award", action="append", required=True)
+        for option in ("start", "end", "engagement"):
+            sub.add_argument(f"--{option}", required=True)
+        sub.add_argument("--type", dest="report_type", choices=("award", "pilot"), required=True)
+        if command == "compile":
+            sub.add_argument("--output", type=Path, required=True)
     for command in ("verify", "approve"):
         sub = commands.add_parser(command)
         sub.add_argument("--archive", type=Path, required=True)
@@ -378,13 +426,19 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         expected = args.approved_sha256
-        if args.command == "compile":
+        if args.command in ("preflight", "compile"):
             scope = {"report_type": args.report_type, "awards": args.award, "start": args.start,
                      "end": args.end, "engagement": args.engagement}
-            report, outputs = compile_outputs(read_file(args.packet, MAX_PACKET), expected, scope, args.approved_profile)
-            replay(outputs["verification.zip"], expected, args.approved_profile)
-            result = receipt_for(report, outputs)
-            publish(args.output, {**outputs, "completion.json": json_bytes(result)})
+            packet = read_file(args.packet, MAX_PACKET)
+            if args.command == "preflight":
+                result = preflight(build_report(packet, expected, scope, args.approved_profile))
+            else:
+                report, outputs = compile_outputs(packet, expected, scope, args.approved_profile)
+                replay(outputs["verification.zip"], expected, args.approved_profile)
+                outputs["preflight.json"] = json_bytes(preflight(report))
+                outputs["review-draft.json"] = json_bytes(review_draft(outputs["verification.zip"], expected))
+                result = receipt_for(report, outputs)
+                publish(args.output, {**outputs, "completion.json": json_bytes(result)})
         else:
             raw = read_file(args.archive, MAX_ARCHIVE)
             if args.command == "verify":
@@ -397,8 +451,9 @@ def main(argv=None):
                 publish(args.output, {"approval.json": json_bytes(result)})
         print(canonical(result))
     except (ValueError, OSError, TypeError, OverflowError, RecursionError) as exc:
-        message = str(exc) if type(exc) is ValueError and re.fullmatch(r"[a-z_]+", str(exc)) else "invalid_input_or_output"
-        parser.exit(2, f"Commercial report failed: {message}.\n")
+        message = str(exc) if isinstance(exc, ValueError) and re.fullmatch(r"[a-z_]+", str(exc)) else "invalid_input_or_output"
+        hint = ERROR_HINTS.get(message, "Check the command syntax, approved inputs and output location.")
+        parser.exit(2, f"Commercial report failed: {message}. {hint}\n")
 
 
 if __name__ == "__main__":

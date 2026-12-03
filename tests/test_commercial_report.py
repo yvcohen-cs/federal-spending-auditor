@@ -193,3 +193,35 @@ def test_fresh_obligation_checks_the_exact_source_literal(packet, literal):
     saved["response_sha256"] = sha(raw)
     with pytest.raises(ValueError, match="invalid_obligation"):
         build(packet)
+
+
+def test_preflight_inventory_and_unapproved_review_draft(tmp_path, capsys):
+    arguments = ["--packet", str(FIXTURE), "--approved-sha256", FIXTURE_SHA,
+                 "--award", "DEMO-1002", "--type", "award", "--start", "2026-03-01",
+                 "--end", "2026-03-31", "--engagement", "TEST"]
+    main(["preflight", *arguments])
+    preflight = strict_json(capsys.readouterr().out.encode())
+    assert preflight["awards"][0]["source_inventory"] == [
+        {"artifact": "input.json", "artifact_sha256": FIXTURE_SHA}]
+    assert preflight["delivery_status"] == "manual_review_required"
+    assert not list(tmp_path.iterdir())
+    output = tmp_path / "draft"
+    main(["compile", *arguments, "--output", str(output)])
+    draft = strict_json((output / "review-draft.json").read_bytes())
+    assert strict_json((output / "preflight.json").read_bytes()) == preflight
+    assert not draft["confirmed"] and not draft["reviewer"]
+    raw = (output / "verification.zip").read_bytes()
+    assert draft["archive_sha256"] == sha(raw)
+    with pytest.raises(ValueError, match="review_checklist_incomplete"):
+        approval(raw, FIXTURE_SHA, draft)
+
+
+def test_preflight_errors_are_actionable_without_disclosing_input(capsys):
+    with pytest.raises(SystemExit):
+        main(["preflight", "--packet", str(FIXTURE), "--approved-sha256", "0" * 64,
+              "--award", "SENSITIVE-REFERENCE", "--type", "award", "--start", "2026-03-01",
+              "--end", "2026-03-31", "--engagement", "PRIVATE"])
+    error = capsys.readouterr().err
+    assert "independently approved digest" in error
+    assert "SENSITIVE-REFERENCE" not in error
+    assert "PRIVATE" not in error

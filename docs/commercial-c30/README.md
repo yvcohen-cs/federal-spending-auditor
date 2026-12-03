@@ -82,3 +82,11 @@ Measured December 2, 2026 with Python 3.12.14 and Matplotlib 3.11.2. One warm-up
 Routine operation uses three explicit interactions after input and scope are agreed: run compile, inspect outputs and complete the checklist, then run approve. An independent reviewer uses a fourth interaction to run verify. Approval and publication remain separate. The previous 2–3 hours and target 30–60 minutes are analyst estimates. No human time savings, paid demand or performance on a real engagement have been measured.
 
 For Phase 4C31, consider a small offline operator form showing the exact approved digest, award scope, draft deliverables, replay receipt and separate approval. Reuse this CLI contract and require one authorized real-data validation with independently reproduced citations before treating the workflow as customer-ready.
+
+## Read-only intake and delivery draft
+
+Run `preflight` with the same packet, approved digest/profile, report type, award, date window and engagement arguments as `compile`. Omit the output argument. It performs the same evidence intake and returns identities, scoped counts, coverage, observation counts and the exact response hashes for cited in-window rows. The portable ZIP still holds the entire authorized input. Treat preflight output as engagement data.
+
+Compile also writes `preflight.json` and `review-draft.json` and includes their digests in the completion receipt. Use a separate private copy of the draft to record the reviewer and explicitly confirm every item after reviewing the report. Submit that completed copy to `approve`. The generated draft has no reviewer or confirmations and will be rejected. The engine, ZIP format and byte replay of prior synthetic samples are unchanged.
+
+For a fresh packet, have the custodian assemble the documented wrapper from already-preserved source responses, independently approve its digest and run `preflight --approved-profile fresh` before preparing the customer copy. No collector or automatic approval is part of this workflow.
