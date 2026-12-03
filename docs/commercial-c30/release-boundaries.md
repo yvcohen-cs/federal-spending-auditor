@@ -1,0 +1,9 @@
+# Release and validation boundaries
+
+Review identified an obligation parsing issue: binary floating point could round away disallowed precision before validation. The report engine now checks the exact source numeric literal against the permitted decimal scale and magnitude. Original bytes and the existing canonical row citations remain available for review. No financial comparison or payment is inferred.
+
+The engine accepts only the pinned demonstration input or an explicitly approved fresh wrapper. The independent digest and custody record are trust inputs. An unsigned self-authored wrapper cannot establish issuer authenticity. The tool checks exact identities, request continuity, byte and row hashes, archive inventory, replay, and approval bound to the exact archive. Externally verify provenance and redistribution authority. The checkout and dependency versions are needed for byte-identical PDF replay. Historical C21 evidence is not admitted by this workflow.
+
+For one-award acceptance, prefer an owner-supplied public packet with original response bytes, source-native identifiers, query metadata, authorized custody, approved reviewer, permitted redistribution, and an independently recorded digest. Choose one exact award, date window and no more than 20 history rows. Record preparation, compile, human review, independent replay and correction times separately. Use synthetic material for any test of the transfer destination. Keep buyer files, raw captures and approval records out of the public repository.
+
+The existing VA candidate remains byte-identical. Its separately controlled manifest, custodian, private storage, runner preflight and successful transfer/read-back/replay rehearsal are all required before any dispatch. No external acquisition forms part of this phase.
